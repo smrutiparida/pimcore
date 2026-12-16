@@ -19,6 +19,7 @@ if [ ! -f /var/www/html/var/.pimcore-installed ] && [ -n "$MARIADB_PASSWORD" ]; 
         if php -r "new PDO('mysql:host=pimcore-mariadb;port=3306;dbname=pimcore', 'pimcore', getenv('MARIADB_PASSWORD'));" 2>/dev/null; then
             echo "MariaDB is ready. Running pimcore-install..."
             su -s /bin/bash www-data -c "cd /var/www/html && php /var/www/html/bin/pimcore-install --no-interaction \
+                --install-profile=demo
                 --admin-username=\"\${PIMCORE_ADMIN_USERNAME:-admin}\" \
                 --admin-password=\"\$PIMCORE_ADMIN_PASSWORD\""
                 
