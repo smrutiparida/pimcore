@@ -24,30 +24,32 @@ export MESSENGER_TRANSPORT_DSN="${MESSENGER_TRANSPORT_DSN:-doctrine://default}"
 export OPENSEARCH_URL="${OPENSEARCH_URL:-http://pimcore-opensearch:9200}"
 
 # Run Pimcore installer once if not already installed on the persistent disk
-if [ ! -f /var/www/html/var/.pimcore-installed ] && [ -n "$MARIADB_PASSWORD" ]; then
-    echo "Waiting for MariaDB to be ready..."
-    for i in {1..30}; do
-        if php -r "new PDO('mysql:host=pimcore-mariadb;port=3306;dbname=pimcore', 'pimcore', getenv('MARIADB_PASSWORD'));" 2>/dev/null; then
-            echo "MariaDB is ready. Running pimcore-install..."
-            su -s /bin/bash www-data -c "cd /var/www/html && php /var/www/html/bin/pimcore-install --no-interaction \
-                --install-profile='App\Installer\SkeletonProfile' \
-                --skip-validation \
-                --admin-username=\"\${PIMCORE_ADMIN_USERNAME:-admin}\" \
-                --admin-password=\"\$PIMCORE_ADMIN_PASSWORD\""
-
-            # Route Symfony Messenger queues to MariaDB instead of missing RabbitMQ
-            if [ -f /var/www/html/.env ]; then
-                sed -i 's|^MESSENGER_TRANSPORT_DSN=amqp.*|MESSENGER_TRANSPORT_DSN=doctrine://default|g' /var/www/html/.env
-                sed -i 's|valkey|pimcore-cache|g' /var/www/html/.env
+(
+    if [ ! -f /var/www/html/var/.pimcore-installed ] && [ -n "$MARIADB_PASSWORD" ]; then
+        echo "Waiting for MariaDB to be ready..."
+        for i in {1..30}; do
+            if php -r "new PDO('mysql:host=pimcore-mariadb;port=3306;dbname=pimcore', 'pimcore', getenv('MARIADB_PASSWORD'));" 2>/dev/null; then
+                echo "MariaDB is ready. Running pimcore-install..."
+                su -s /bin/bash www-data -c "cd /var/www/html && php /var/www/html/bin/pimcore-install --no-interaction \
+                    --install-profile='App\Installer\SkeletonProfile' \
+                    --skip-validation \
+                    --admin-username=\"\${PIMCORE_ADMIN_USERNAME:-admin}\" \
+                    --admin-password=\"\$PIMCORE_ADMIN_PASSWORD\""
+    
+                # Route Symfony Messenger queues to MariaDB instead of missing RabbitMQ
+                if [ -f /var/www/html/.env ]; then
+                    sed -i 's|^MESSENGER_TRANSPORT_DSN=amqp.*|MESSENGER_TRANSPORT_DSN=doctrine://default|g' /var/www/html/.env
+                    sed -i 's|valkey|pimcore-cache|g' /var/www/html/.env
+                fi
+                
+                touch /var/www/html/var/.pimcore-installed
+                chown www-data:www-data /var/www/html/var/.pimcore-installed
+                echo "Pimcore installation completed."
+                break
             fi
-            
-            touch /var/www/html/var/.pimcore-installed
-            chown www-data:www-data /var/www/html/var/.pimcore-installed
-            echo "Pimcore installation completed."
-            break
-        fi
-        sleep 2
-    done
-fi
+            sleep 2
+        done
+    fi
+) &
 
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/pimcore.conf
