@@ -18,7 +18,7 @@ if [ ! -f /var/www/html/var/.pimcore-installed ] && [ -n "$MARIADB_PASSWORD" ]; 
     for i in {1..30}; do
         if php -r "new PDO('mysql:host=pimcore-mariadb;port=3306;dbname=pimcore', 'pimcore', getenv('MARIADB_PASSWORD'));" 2>/dev/null; then
             echo "MariaDB is ready. Running pimcore-install..."
-            su -s /bin/bash www-data -c "php vendor/bin/pimcore-install --no-interaction \
+            su -s /bin/bash www-data -c "cd /var/www/html && php /var/www/html/bin/pimcore-install --no-interaction \
                 --admin-username=\"\${PIMCORE_ADMIN_USERNAME:-admin}\" \
                 --admin-password=\"\$PIMCORE_ADMIN_PASSWORD\" \
                 --mysql-host-socket=pimcore-mariadb \
