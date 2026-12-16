@@ -2,10 +2,17 @@
 # docker/render/entrypoint.sh
 set -e
 
-export PORT="${PORT:-10000}"
-envsubst '${PORT}' < /etc/nginx/sites-available/default > /etc/nginx/sites-enabled/default
+PORT="${PORT:-10000}"
 
-mkdir -p /var/www/html/var /var/www/html/public/var
+rm -f /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*
+sed "s/__PORT__/${PORT}/g" /etc/nginx/pimcore-template.conf > /etc/nginx/conf.d/default.conf
+
+mkdir -p /var/www/html/var /var/www/html/public/var /run/php
 chown -R www-data:www-data /var/www/html/var /var/www/html/public/var
 
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/pimcore.conf
+
+
+
+
+
