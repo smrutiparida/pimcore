@@ -4,7 +4,6 @@ services:
     runtime: docker
     plan: standard
     region: singapore
-    numInstances: 1
     disk:
       name: pimcore-var
       mountPath: /var/www/html/var
