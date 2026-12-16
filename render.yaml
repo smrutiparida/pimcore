@@ -2,8 +2,13 @@ services:
   - type: web
     name: pimcore-web
     runtime: docker
-    plan: free
+    plan: standard
     region: singapore
+    numInstances: 1
+    disk:
+      name: pimcore-var
+      mountPath: /var/www/html/var
+      sizeGB: 10
     dockerContext: .
     dockerfilePath: ./Dockerfile
     autoDeployTrigger: commit
