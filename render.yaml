@@ -54,3 +54,22 @@ services:
     region: singapore
     maxmemoryPolicy: allkeys-lru
     ipAllowList: []
+# services[3]
+  - type: pserv
+    name: pimcore-opensearch
+    runtime: image
+    image:
+      url: docker.io/opensearchproject/opensearch:2
+    plan: standard
+    region: singapore
+    disk:
+      name: opensearch-data
+      mountPath: /usr/share/opensearch/data
+      sizeGB: 10
+    envVars:
+      - key: discovery.type
+        value: single-node
+      - key: DISABLE_SECURITY_PLUGIN
+        value: "true"
+      - key: OPENSEARCH_JAVA_OPTS
+        value: "-Xms512m -Xmx512m"
