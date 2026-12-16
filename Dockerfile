@@ -3,7 +3,7 @@ FROM pimcore/pimcore:php8.5-latest
 WORKDIR /var/www/html
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx supervisor \
+    && apt-get install -y --no-install-recommends nginx supervisor gettext-base \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
