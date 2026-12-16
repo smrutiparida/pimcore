@@ -7,7 +7,13 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
-RUN composer install --no-dev --optimize-autoloader --no-scripts
+# RUN composer install --no-dev --optimize-autoloader --no-scripts
+
+# Create clean pimcore/skeleton project inside the image
+RUN composer create-project pimcore/skeleton /tmp/skeleton --no-interaction --no-scripts \
+    && cp -r /tmp/skeleton/. /var/www/html/ \
+    && rm -rf /tmp/skeleton \
+    && composer install --no-dev --optimize-autoloader --no-scripts
 
 COPY docker/render/nginx.conf /etc/nginx/pimcore-template.conf
 COPY docker/render/supervisord.conf /etc/supervisor/conf.d/pimcore.conf
