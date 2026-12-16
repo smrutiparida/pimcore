@@ -9,8 +9,10 @@ PORT="${PORT:-10000}"
 rm -f /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*
 sed "s/__PORT__/${PORT}/g" /etc/nginx/pimcore-template.conf > /etc/nginx/conf.d/default.conf
 
-mkdir -p /var/www/html/var /var/www/html/public/var /run/php
-chown -R www-data:www-data /var/www/html/var /var/www/html/public/var
+mkdir -p /var/www/html/var /var/www/html/public/var /var/www/html/config/packages /run/php
+# chown -R www-data:www-data /var/www/html/var /var/www/html/public/var
+chown -R www-data:www-data /var/www/html /run/php
+chmod -R u+rwX /var/www/html/config /var/www/html/var /var/www/html/public/var
 
 # Ensure DATABASE_URL and Redis/Valkey URLs point to Render services
 if [ -z "$DATABASE_URL" ] && [ -n "$MARIADB_PASSWORD" ]; then
