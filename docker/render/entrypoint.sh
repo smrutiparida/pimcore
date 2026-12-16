@@ -20,7 +20,7 @@ if [ ! -f /var/www/html/var/.pimcore-installed ] && [ -n "$MARIADB_PASSWORD" ]; 
             echo "MariaDB is ready. Running pimcore-install..."
             su -s /bin/bash www-data -c "cd /var/www/html && php /var/www/html/bin/pimcore-install --no-interaction \
                 --admin-username=\"\${PIMCORE_ADMIN_USERNAME:-admin}\" \
-                --admin-password=\"\$PIMCORE_ADMIN_PASSWORD\"
+                --admin-password=\"\$PIMCORE_ADMIN_PASSWORD\""
                 
             touch /var/www/html/var/.pimcore-installed
             chown www-data:www-data /var/www/html/var/.pimcore-installed
