@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: pimcore-web
+    runtime: docker
+    plan: 1c-2g
+    region: singapore
+    numInstances: 1
+    disk:
+      name: pimcore-var
+      mountPath: /var/www/html/var
+      sizeGB: 10
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: APP_ENV
+        value: prod
+      - key: APP_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: PIMCORE_ADMIN_USERNAME
+        value: admin
+      - key: PIMCORE_ADMIN_PASSWORD
+        sync: false
+
+  - type: pserv
+    name: pimcore-mariadb
+    runtime: image
+    image:
+      url: docker.io/library/mariadb:11
+    plan: 1c-2g
+    region: singapore
+    disk:
+      name: mariadb-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MARIADB_DATABASE
+        value: pimcore
+      - key: MARIADB_USER
+        value: pimcore
+      - key: MARIADB_PASSWORD
+        sync: false
+      - key: MARIADB_ROOT_PASSWORD
+        sync: false
+
+  - type: keyvalue
+    name: pimcore-cache
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
