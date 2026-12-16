@@ -27,8 +27,12 @@ services:
     runtime: image
     image:
       url: docker.io/library/mariadb:11
-    plan: free
+    plan: 1c-2g
     region: singapore
+    disk:
+      name: mariadb-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
     envVars:
       - key: MARIADB_DATABASE
         value: pimcore
