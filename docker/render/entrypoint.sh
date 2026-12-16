@@ -2,6 +2,8 @@
 # docker/render/entrypoint.sh
 set -e
 
+cd /var/www/html
+
 PORT="${PORT:-10000}"
 
 rm -f /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*
