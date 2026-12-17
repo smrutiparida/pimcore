@@ -73,15 +73,22 @@ echo "APP_SECRET=${VALID_KEY}" >> /var/www/html/.env
 echo "PIMCORE_ENCRYPTION_SECRET=${VALID_KEY}" >> /var/www/html/.env
 chown www-data:www-data /var/www/html/.env
 
-# 3. Map pimcore.encryption.secret in Symfony config
-cat << 'EOF' > /var/www/html/config/packages/pimcore_encryption.yaml
+# 3. Ensure pimcore.encryption.secret is set in config/config.yaml (loaded after config/packages/)
+rm -f /var/www/html/config/packages/pimcore_encryption.yaml
+if [ -f /var/www/html/config/config.yaml ]; then
+    sed -i '/# RENDER_ENCRYPTION_START/,/# RENDER_ENCRYPTION_END/d' /var/www/html/config/config.yaml
+    cat << 'EOF' >> /var/www/html/config/config.yaml
+# RENDER_ENCRYPTION_START
 pimcore:
     encryption:
         secret: '%env(PIMCORE_ENCRYPTION_SECRET)%'
+# RENDER_ENCRYPTION_END
 EOF
-chown www-data:www-data /var/www/html/config/packages/pimcore_encryption.yaml
+    chown www-data:www-data /var/www/html/config/config.yaml
+fi
 
-# 4. Install assets and clear cache so the new config compiles
-su -m -s /bin/bash www-data -c "cd /var/www/html && php bin/console assets:install public --symlink --relative && php bin/console cache:clear"
+# 4. Hard-wipe var/cache so Symfony compiles the updated config
+rm -rf /var/www/html/var/cache/*
+su -m -s /bin/bash www-data -c "cd /var/www/html && php bin/console assets:install public --symlink --relative && php bin/console cache:warmup --env=prod"
 
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/pimcore.conf
