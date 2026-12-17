@@ -22,6 +22,7 @@ export REDIS_URL="${REDIS_URL:-redis://pimcore-cache:6379}"
 export VALKEY_URL="${VALKEY_URL:-redis://pimcore-cache:6379}"
 export MESSENGER_TRANSPORT_DSN="${MESSENGER_TRANSPORT_DSN:-doctrine://default}"
 export OPENSEARCH_URL="${OPENSEARCH_URL:-http://pimcore-opensearch:9200}"
+export PIMCORE_OPENSEARCH_DSN="${PIMCORE_OPENSEARCH_DSN:-http://pimcore-opensearch:9200}"
 
 # Run Pimcore installer once if not already installed on the persistent disk
 (
