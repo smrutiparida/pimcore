@@ -2,7 +2,7 @@ services:
   - type: web
     name: pimcore-web
     runtime: docker
-    plan: standard
+    plan: 1c-2g
     region: singapore
     disk:
       name: pimcore-var
@@ -59,7 +59,7 @@ services:
     runtime: image
     image:
       url: docker.io/opensearchproject/opensearch:2
-    plan: standard
+    plan: 1c-2g
     region: singapore
     disk:
       name: opensearch-data
