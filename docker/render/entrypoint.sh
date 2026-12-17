@@ -55,4 +55,12 @@ export PIMCORE_OPENSEARCH_DSN="${PIMCORE_OPENSEARCH_DSN:-http://pimcore-opensear
     fi
 ) &
 
+# Generate and persist a valid Defuse\Crypto key (with valid internal checksum)
+if [ ! -f /var/www/html/var/.app_secret ] || ! grep -q '^def00000' /var/www/html/var/.app_secret; then
+    php -r 'require "/var/www/html/vendor/autoload.php"; echo \Defuse\Crypto\Key::createNewRandomKey()->saveToAsciiSafeString();' > /var/www/html/var/.app_secret
+    chown www-data:www-data /var/www/html/var/.app_secret
+fi
+export APP_SECRET="$(cat /var/www/html/var/.app_secret)"
+export PIMCORE_ENCRYPTION_SECRET="$APP_SECRET"
+
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/pimcore.conf
