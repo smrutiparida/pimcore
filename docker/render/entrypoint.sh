@@ -73,17 +73,20 @@ echo "APP_SECRET=${VALID_KEY}" >> /var/www/html/.env
 echo "PIMCORE_ENCRYPTION_SECRET=${VALID_KEY}" >> /var/www/html/.env
 chown www-data:www-data /var/www/html/.env
 
-# 3. Clean up any previous block in config.yaml and set the Symfony container parameter properly
+# 3. Set pimcore.encryption.secret directly in config/config.yaml (which loads after config/packages/)
+rm -f /var/www/html/config/packages/z_render_parameters.yaml
+
 if [ -f /var/www/html/config/config.yaml ]; then
     sed -i '/# RENDER_ENCRYPTION_START/,/# RENDER_ENCRYPTION_END/d' /var/www/html/config/config.yaml
+    if grep -q 'pimcore\.encryption\.secret:' /var/www/html/config/config.yaml; then
+        sed -i "s|pimcore\.encryption\.secret:.*|pimcore.encryption.secret: '${VALID_KEY}'|g" /var/www/html/config/config.yaml
+    elif grep -q '^parameters:' /var/www/html/config/config.yaml; then
+        sed -i "/^parameters:/a \    pimcore.encryption.secret: '${VALID_KEY}'" /var/www/html/config/config.yaml
+    else
+        printf "\nparameters:\n    pimcore.encryption.secret: '%s'\n" "${VALID_KEY}" >> /var/www/html/config/config.yaml
+    fi
     chown www-data:www-data /var/www/html/config/config.yaml
 fi
-
-cat << 'EOF' > /var/www/html/config/packages/z_render_parameters.yaml
-parameters:
-    pimcore.encryption.secret: '%env(PIMCORE_ENCRYPTION_SECRET)%'
-EOF
-chown www-data:www-data /var/www/html/config/packages/z_render_parameters.yaml
 
 # 4. Hard-wipe var/cache so Symfony compiles the updated config
 rm -rf /var/www/html/var/cache/*
