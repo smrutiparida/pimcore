@@ -55,20 +55,33 @@ export PIMCORE_OPENSEARCH_DSN="${PIMCORE_OPENSEARCH_DSN:-http://pimcore-opensear
     fi
 ) &
 
-# Generate and persist a valid Defuse\Crypto key (with valid internal checksum)
-if [ ! -f /var/www/html/var/.app_secret ] || ! grep -q '^def00000' /var/www/html/var/.app_secret; then
+# 1. Generate & persist a valid Defuse\Crypto key
+if [ ! -f /var/www/html/var/.app_secret ] || ! php -r 'require "/var/www/html/vendor/autoload.php"; \Defuse\Crypto\Key::loadFromAsciiSafeString(trim(file_get_contents("/var/www/html/var/.app_secret")));' 2>/dev/null; then
     php -r 'require "/var/www/html/vendor/autoload.php"; echo \Defuse\Crypto\Key::createNewRandomKey()->saveToAsciiSafeString();' > /var/www/html/var/.app_secret
     chown www-data:www-data /var/www/html/var/.app_secret
 fi
-export APP_SECRET="$(cat /var/www/html/var/.app_secret)"
-export PIMCORE_ENCRYPTION_SECRET="$APP_SECRET"
 
-# Map pimcore.encryption.secret to the valid Defuse key in .env
+VALID_KEY="$(cat /var/www/html/var/.app_secret)"
+export APP_SECRET="$VALID_KEY"
+export PIMCORE_ENCRYPTION_SECRET="$VALID_KEY"
+
+# 2. Write the key into .env for php-fpm
+touch /var/www/html/.env
+sed -i '/^APP_SECRET=/d' /var/www/html/.env
+sed -i '/^PIMCORE_ENCRYPTION_SECRET=/d' /var/www/html/.env
+echo "APP_SECRET=${VALID_KEY}" >> /var/www/html/.env
+echo "PIMCORE_ENCRYPTION_SECRET=${VALID_KEY}" >> /var/www/html/.env
+chown www-data:www-data /var/www/html/.env
+
+# 3. Map pimcore.encryption.secret in Symfony config
 cat << 'EOF' > /var/www/html/config/packages/pimcore_encryption.yaml
 pimcore:
     encryption:
         secret: '%env(PIMCORE_ENCRYPTION_SECRET)%'
 EOF
 chown www-data:www-data /var/www/html/config/packages/pimcore_encryption.yaml
+
+# 4. Install assets and clear cache so the new config compiles
+su -m -s /bin/bash www-data -c "cd /var/www/html && php bin/console assets:install public --symlink --relative && php bin/console cache:clear"
 
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/pimcore.conf
