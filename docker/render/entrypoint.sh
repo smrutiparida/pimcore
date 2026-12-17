@@ -72,43 +72,33 @@ sed -i '/^PIMCORE_ENCRYPTION_SECRET=/d' /var/www/html/.env
 echo "APP_SECRET=${VALID_KEY}" >> /var/www/html/.env
 echo "PIMCORE_ENCRYPTION_SECRET=${VALID_KEY}" >> /var/www/html/.env
 chown www-data:www-data /var/www/html/.env
-# 3. Ensure config directories exist and set pimcore.encryption.secret in all loaded config paths
+
+# 3. Find and update every existing encryption.secret parameter in /var/www/html/config
 mkdir -p /var/www/html/config/packages /var/www/html/config/local
 
-# Update config/config.yaml if it exists
-if [ -f /var/www/html/config/config.yaml ]; then
-    sed -i '/# RENDER_ENCRYPTION_START/,/# RENDER_ENCRYPTION_END/d' /var/www/html/config/config.yaml
-    if grep -q 'pimcore\.encryption\.secret:' /var/www/html/config/config.yaml; then
-        sed -i "s|pimcore\.encryption\.secret:.*|pimcore.encryption.secret: '${VALID_KEY}'|g" /var/www/html/config/config.yaml
-    elif grep -q '^parameters:' /var/www/html/config/config.yaml; then
-        sed -i "/^parameters:/a \    pimcore.encryption.secret: '${VALID_KEY}'" /var/www/html/config/config.yaml
-    else
-        printf "\nparameters:\n    pimcore.encryption.secret: '%s'\n" "${VALID_KEY}" >> /var/www/html/config/config.yaml
-    fi
-fi
+# Replace any existing pimcore.encryption.secret definition in config/ with the literal VALID_KEY
+find /var/www/html/config -type f \( -name "*.yaml" -o -name "*.yml" -o -name "*.php" \) -exec \
+    sed -i "s|pimcore\.encryption\.secret:.*|pimcore.encryption.secret: '${VALID_KEY}'|g" {} +
 
-# Update config/services.yaml (loaded last in Symfony/Pimcore 11+ & 2026.x)
+# Also place it in config/packages/00_encryption.yaml AND config/packages/zz_encryption.yaml
+printf "parameters:\n    pimcore.encryption.secret: '%s'\n" "${VALID_KEY}" > /var/www/html/config/packages/zz_encryption.yaml
+
+# Update config/services.yaml as well
 if [ -f /var/www/html/config/services.yaml ]; then
-    if grep -q 'pimcore\.encryption\.secret:' /var/www/html/config/services.yaml; then
-        sed -i "s|pimcore\.encryption\.secret:.*|pimcore.encryption.secret: '${VALID_KEY}'|g" /var/www/html/config/services.yaml
-    elif grep -q '^parameters:' /var/www/html/config/services.yaml; then
+    if grep -q '^parameters:' /var/www/html/config/services.yaml; then
         sed -i "/^parameters:/a \    pimcore.encryption.secret: '${VALID_KEY}'" /var/www/html/config/services.yaml
     else
         sed -i "1i parameters:\n    pimcore.encryption.secret: '${VALID_KEY}'\n" /var/www/html/config/services.yaml
     fi
-else
-    printf "parameters:\n    pimcore.encryption.secret: '%s'\n" "${VALID_KEY}" > /var/www/html/config/services.yaml
 fi
-
-# Also write config/local/encryption.yaml (loaded last by Pimcore Kernel if config/local exists)
-printf "parameters:\n    pimcore.encryption.secret: '%s'\n" "${VALID_KEY}" > /var/www/html/config/local/encryption.yaml
 
 chown -R www-data:www-data /var/www/html/config
 
-# Debug verification in Render logs
-echo "[config-check] Files in /var/www/html/config:"
-ls -la /var/www/html/config
-grep -rn "pimcore.encryption.secret" /var/www/html/config || true
+# Print what Kernel.php loads and all encryption matches to Render logs
+echo "[debug-kernel] src/Kernel.php:"
+cat /var/www/html/src/Kernel.php || true
+echo "[debug-config] All encryption lines in config/:"
+grep -rn "encryption" /var/www/html/config || true
 
 # 4. Hard-wipe var/cache so Symfony compiles the updated parameter
 rm -rf /var/www/html/var/cache/*
