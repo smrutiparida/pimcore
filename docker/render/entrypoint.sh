@@ -9,6 +9,8 @@ PORT="${PORT:-10000}"
 rm -f /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*
 sed "s/__PORT__/${PORT}/g" /etc/nginx/pimcore-template.conf > /etc/nginx/conf.d/default.conf
 
+php bin/console cache:clear
+
 mkdir -p /var/www/html/var /var/www/html/public/var /var/www/html/config/packages /run/php
 # chown -R www-data:www-data /var/www/html/var /var/www/html/public/var
 chown -R www-data:www-data /var/www/html /run/php
