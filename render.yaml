@@ -18,7 +18,7 @@ services:
       - key: APP_ENV
         value: prod
       - key: APP_SECRET
-        generateValue: true
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: PIMCORE_ADMIN_USERNAME
