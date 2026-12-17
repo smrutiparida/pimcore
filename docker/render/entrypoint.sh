@@ -63,4 +63,12 @@ fi
 export APP_SECRET="$(cat /var/www/html/var/.app_secret)"
 export PIMCORE_ENCRYPTION_SECRET="$APP_SECRET"
 
+# Map pimcore.encryption.secret to the valid Defuse key in .env
+cat << 'EOF' > /var/www/html/config/packages/pimcore_encryption.yaml
+pimcore:
+    encryption:
+        secret: '%env(PIMCORE_ENCRYPTION_SECRET)%'
+EOF
+chown www-data:www-data /var/www/html/config/packages/pimcore_encryption.yaml
+
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/pimcore.conf
