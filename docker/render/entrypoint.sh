@@ -55,53 +55,30 @@ export PIMCORE_OPENSEARCH_DSN="${PIMCORE_OPENSEARCH_DSN:-http://pimcore-opensear
     fi
 ) &
 
-# 1. Generate & persist a valid Defuse\Crypto key
-if [ ! -f /var/www/html/var/.app_secret ] || ! php -r 'require "/var/www/html/vendor/autoload.php"; \Defuse\Crypto\Key::loadFromAsciiSafeString(trim(file_get_contents("/var/www/html/var/.app_secret")));' 2>/dev/null; then
-    php -r 'require "/var/www/html/vendor/autoload.php"; echo \Defuse\Crypto\Key::createNewRandomKey()->saveToAsciiSafeString();' > /var/www/html/var/.app_secret
-    chown www-data:www-data /var/www/html/var/.app_secret
-fi
+if [ -z "${PIMCORE_ENCRYPTION_SECRET:-}" ]; then
 
-VALID_KEY="$(cat /var/www/html/var/.app_secret)"
-export APP_SECRET="$VALID_KEY"
-export PIMCORE_ENCRYPTION_SECRET="$VALID_KEY"
+    if [ -f .env.local ]; then
+        EXISTING_SECRET=$(
+            sed -n 's/^PIMCORE_ENCRYPTION_SECRET=//p' .env.local |
+            tail -n 1 | tr -d '"'
+        )
+    fi
 
-# 2. Write the key into .env for php-fpm
-touch /var/www/html/.env
-sed -i '/^APP_SECRET=/d' /var/www/html/.env
-sed -i '/^PIMCORE_ENCRYPTION_SECRET=/d' /var/www/html/.env
-echo "APP_SECRET=${VALID_KEY}" >> /var/www/html/.env
-echo "PIMCORE_ENCRYPTION_SECRET=${VALID_KEY}" >> /var/www/html/.env
-chown www-data:www-data /var/www/html/.env
-
-# 3. Find and update every existing encryption.secret parameter in /var/www/html/config
-mkdir -p /var/www/html/config/packages /var/www/html/config/local
-
-# Replace any existing pimcore.encryption.secret definition in config/ with the literal VALID_KEY
-find /var/www/html/config -type f \( -name "*.yaml" -o -name "*.yml" -o -name "*.php" \) -exec \
-    sed -i "s|pimcore\.encryption\.secret:.*|pimcore.encryption.secret: '${VALID_KEY}'|g" {} +
-
-# Also place it in config/packages/00_encryption.yaml AND config/packages/zz_encryption.yaml
-printf "parameters:\n    pimcore.encryption.secret: '%s'\n" "${VALID_KEY}" > /var/www/html/config/packages/zz_encryption.yaml
-
-# Update config/services.yaml as well
-if [ -f /var/www/html/config/services.yaml ]; then
-    if grep -q '^parameters:' /var/www/html/config/services.yaml; then
-        sed -i "/^parameters:/a \    pimcore.encryption.secret: '${VALID_KEY}'" /var/www/html/config/services.yaml
+    if [ -n "${EXISTING_SECRET:-}" ]; then
+        export PIMCORE_ENCRYPTION_SECRET="$EXISTING_SECRET"
+        echo "Using existing Pimcore encryption secret"
     else
-        sed -i "1i parameters:\n    pimcore.encryption.secret: '${VALID_KEY}'\n" /var/www/html/config/services.yaml
+        echo "Generating Pimcore encryption secret..."
+
+        export PIMCORE_ENCRYPTION_SECRET="$(php vendor/bin/generate-defuse-key)"
+
+        if [ -z "$PIMCORE_ENCRYPTION_SECRET" ]; then
+            echo "Failed to generate encryption secret"
+            exit 1
+        fi
+
+        echo "Pimcore encryption secret generated"
     fi
 fi
-
-chown -R www-data:www-data /var/www/html/config
-
-# Print what Kernel.php loads and all encryption matches to Render logs
-echo "[debug-kernel] src/Kernel.php:"
-cat /var/www/html/src/Kernel.php || true
-echo "[debug-config] All encryption lines in config/:"
-grep -rn "encryption" /var/www/html/config || true
-
-# 4. Hard-wipe var/cache so Symfony compiles the updated parameter
-rm -rf /var/www/html/var/cache/*
-su -m -s /bin/bash www-data -c "cd /var/www/html && php bin/console assets:install public --symlink --relative && php bin/console cache:warmup --env=prod"
 
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/pimcore.conf
